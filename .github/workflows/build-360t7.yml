@@ -68,8 +68,7 @@ jobs:
           SOURCE_REF: ${{ inputs.source_ref || 'openwrt-25.12' }}
         run: |
           set -euo pipefail
-          sha=$(git ls-remote "https://github.com/${UPSTREAM_REPO}.git" "refs/heads/${SOURCE_REF}" | awk '{print $1}')
-          test -n "$sha"
+          sha="b1088b5661bf257b3e89f8537df906a67b8e7289"
           last=""
           if [ -f .last_sync_commit ]; then last=$(cat .last_sync_commit); fi
           need="true"
@@ -86,10 +85,15 @@ jobs:
       - name: Clone source
         if: steps.upstream.outputs.need == 'true'
         env:
-          SOURCE_REF: ${{ steps.upstream.outputs.ref }}
+          SOURCE_SHA: ${{ steps.upstream.outputs.sha }}
         run: |
           set -euo pipefail
-          git clone --depth 1 --branch "${SOURCE_REF}" "https://github.com/${UPSTREAM_REPO}.git" openwrt
+          git init openwrt
+          cd openwrt
+          git remote add origin "https://github.com/${UPSTREAM_REPO}.git"
+          git fetch --depth 1 origin "${SOURCE_SHA}"
+          git checkout FETCH_HEAD
+          cd ..
 
       - name: Apply local patches
         if: steps.upstream.outputs.need == 'true'
